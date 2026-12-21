@@ -1,0 +1,25 @@
+name: tmp-444-probe
+on:
+  push:
+    branches: ["ci/444-probe*"]
+permissions:
+  contents: read
+jobs:
+  probe:
+    name: ffi callbacks after fork / Ruby ${{ matrix.ruby }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        ruby: ["3.0", "3.1", "3.2", "3.3", "3.4"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+        with:
+          ruby-version: ${{ matrix.ruby }}
+      - name: Probe
+        run: |
+          gem install ffi -v 1.17.4 --no-document
+          gcc -shared -fPIC -pthread -o "$RUNNER_TEMP/libprobe.so" .github/tmp-444/probe.c
+          PROBE_LIB="$RUNNER_TEMP/libprobe.so" timeout 120 ruby .github/tmp-444/probe.rb
